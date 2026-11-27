@@ -233,7 +233,10 @@ export function buildBoard(snapshot: Snapshot, model: ModelConstants = MODEL): B
     const { implied, growthPct, growthMult, maturityMult, age } = impliedValue(p, snapshot.as_of, model);
     return { p, implied, growthPct, growthMult, maturityMult, age };
   });
-  scored.sort((a, b) => b.implied - a.implied || (a.p.slug < b.p.slug ? -1 : a.p.slug > b.p.slug ? 1 : 0));
+  // Rank by implied value, then by TVL as the visible second key, then by slug: a board whose
+  // top rows tie on implied value still reads as a ranking, and equal-value rows order the same
+  // on every run (the gate replays the entry and compares bytes).
+  scored.sort((a, b) => b.implied - a.implied || b.p.tvl_usd - a.p.tvl_usd || (a.p.slug < b.p.slug ? -1 : a.p.slug > b.p.slug ? 1 : 0));
   return scored.map((s, i) => ({
     rank: i + 1,
     slug: s.p.slug,

@@ -42,12 +42,18 @@ if (!existsSync(inputFile)) {
 }
 const out = arg('output', process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
 
-const snapshot = parseSnapshot(readFileSync(inputFile, 'utf8'));
+const snapshotText = readFileSync(inputFile, 'utf8');
+const snapshot = parseSnapshot(snapshotText);
 const { board, radar } = buildRadar(snapshot);
 const issue = boardIssue(board, snapshot);
 if (issue !== null) {
   process.stderr.write(`token radar: the model wrote a board the gate refuses: ${issue}\n`);
   process.exit(1);
+}
+if (board.length === 0) {
+  // A snapshot can legally carry an empty watchlist with no rankable early rows; the gate
+  // accepts a zero-row board, but board.json and data.js must still exist and be valid.
+  process.stderr.write('token radar: the snapshot ranks no protocol (empty watchlist, no early rows)\n');
 }
 
 mkdirSync(out, { recursive: true });
