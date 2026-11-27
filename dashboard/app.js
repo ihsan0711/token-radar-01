@@ -12,10 +12,19 @@
   var usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
   function fmtUsd(n) {
     if (n === null || n === undefined || !isFinite(n)) return 'n/a';
+    if (Math.abs(n) >= 1e12) return '$' + (n / 1e12).toFixed(1) + 'T';
     if (Math.abs(n) >= 1e9) return '$' + (n / 1e9).toFixed(2) + 'B';
     if (Math.abs(n) >= 1e6) return '$' + (n / 1e6).toFixed(1) + 'M';
     if (Math.abs(n) >= 1e3) return '$' + Math.round(n / 1e3) + 'K';
     return usd.format(n);
+  }
+  // A compact number for the table's rank column neighbours: the same figures without the currency.
+  function fmtPlain(n) {
+    if (n === null || n === undefined || !isFinite(n)) return 'n/a';
+    if (Math.abs(n) >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+    if (Math.abs(n) >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+    if (Math.abs(n) >= 1e3) return Math.round(n / 1e3) + 'K';
+    return String(Math.round(n));
   }
   function fmtPct(n) {
     if (n === null || n === undefined || !isFinite(n)) return 'n/a';
@@ -196,11 +205,21 @@
 
   function sortHeader(key, label) {
     return el('th', { scope: 'col' },
-      el('button', { type: 'button', onclick: function () { if (state.sort === key) state.dir = -state.dir; else { state.sort = key; state.dir = -1; } render(); } },
+      el('button', { type: 'button', 'aria-sort': state.sort === key ? (state.dir < 0 ? 'descending' : 'ascending') : 'none', onclick: function () { if (state.sort === key) state.dir = -state.dir; else { state.sort = key; state.dir = -1; } render(); } },
         label,
         state.sort === key ? el('span', { 'aria-hidden': 'true', text: state.dir < 0 ? ' v' : ' ^' }) : null
       )
     );
+  }
+
+  // Rows matching the search box: name, category and chains are all searchable, case-insensitive,
+  // and a term with no space is also matched as a substring so partial names find their protocol.
+  function matchesSearch(r) {
+    if (!state.q) return true;
+    var q = state.q.toLowerCase().trim();
+    if (!q) return true;
+    var haystack = (r.name + ' ' + (r.category || '') + ' ' + (r.chains || []).join(' ') + ' ' + r.slug).toLowerCase();
+    return q.split(/\s+/).every(function (term) { return haystack.indexOf(term) >= 0; });
   }
 
   function boardTable() {
