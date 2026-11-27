@@ -372,8 +372,42 @@
     if (state.selected) openDetail(state.selected);
   }
 
+  // Keyboard navigation across the board table: ArrowUp/ArrowDown move between rows and open the
+  // detail drawer, Home/Top goes to the first row, End to the last, and / focuses the search box —
+  // the page can be driven without a mouse.
+  function tableKeyboard() {
+    document.addEventListener('keydown', function (e) {
+      if (dialog.open) return;
+      var target = e.target;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA')) {
+        if (e.key === 'Escape') target.blur();
+        return;
+      }
+      if (e.key === '/') {
+        var q = document.getElementById('q');
+        if (q) { e.preventDefault(); q.focus(); }
+        return;
+      }
+      var list = sortedRows(rows());
+      if (list.length === 0) return;
+      var idx = -1;
+      for (var i = 0; i < list.length; i++) if (list[i].slug === state.selected) { idx = i; break; }
+      var next = idx;
+      if (e.key === 'ArrowDown') next = Math.min(list.length - 1, idx + 1);
+      else if (e.key === 'ArrowUp') next = Math.max(0, idx - 1);
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = list.length - 1;
+      else return;
+      if (next !== idx) {
+        e.preventDefault();
+        openDetail(list[next].slug);
+      }
+    });
+  }
+
   readHash();
   render();
+  tableKeyboard();
   window.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && dialog.open) dialog.close();
   });
